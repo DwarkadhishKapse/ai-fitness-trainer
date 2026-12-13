@@ -184,21 +184,21 @@ npm run client
 
 ## Screenshots
 
-<img width="1920" height="1080" alt="Screenshot (157)" src="https://github.com/user-attachments/assets/4058ac32-0284-42b5-a444-151092223d28" />
+### Home
 
-<img width="1920" height="1080" alt="Screenshot (158)" src="https://github.com/user-attachments/assets/1cd9e589-e37b-4deb-914c-ba32f0a1c163" />
+![AI Fitness Trainer home page with workout, posture detection, and progress tracking features](docs/screenshots/home.jpg)
 
-<img width="1920" height="863" alt="Screenshot (129)" src="https://github.com/user-attachments/assets/34e66519-b66a-44b1-b993-26d8f6ed4354" />
+### Dashboard
 
-<img width="1920" height="860" alt="Screenshot (130)" src="https://github.com/user-attachments/assets/ced9f7d8-cb4d-4ff3-b43c-365b38404482" />
+![Dashboard showing demo workout totals, rep counts, plank time, and the weekly activity chart](docs/screenshots/dashboard.jpg)
 
-<img width="1920" height="860" alt="Screenshot (131)" src="https://github.com/user-attachments/assets/1bd59873-9279-4bbc-99cd-e6343fd78841" />
+### AI Workout Trainer
 
-<img width="1920" height="861" alt="Screenshot (132)" src="https://github.com/user-attachments/assets/7590bcff-2ab1-4a65-b492-21e0863f4021" />
+![AI Workout Trainer set to standard squats, with the camera off and the rep and feedback panels visible](docs/screenshots/ai-workout-trainer.jpg)
 
-<img width="1920" height="857" alt="Screenshot (133)" src="https://github.com/user-attachments/assets/1a959b68-7616-47cd-b492-49ee78257d9e" />
+### AI Diet Planner
 
-<img width="1920" height="866" alt="Screenshot (134)" src="https://github.com/user-attachments/assets/e7f403e0-3b57-4eca-938d-54803c375867" />
+![AI Diet Planner showing the fitness goal and body metrics form above the plan history](docs/screenshots/ai-diet-planner.jpg)
 
 ---
 
