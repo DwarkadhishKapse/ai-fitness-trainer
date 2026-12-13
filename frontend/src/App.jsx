@@ -1,22 +1,36 @@
-import { createBrowserRouter, RouterProvider } from "react-router-dom";
+import { lazy, Suspense } from "react";
+import { createBrowserRouter, Outlet, RouterProvider, useLocation } from "react-router-dom";
 import ProtectedRoute from "./components/layout/ProtectedRoute";
 import AppLayout from "./components/layout/AppLayout";
-import Dashboard from "./pages/Dashboard";
-import Diet from "./pages/Diet";
-import AITrainer from "./pages/AITrainer";
-import Workout from "./pages/Workout";
-import WorkoutHistory from "./pages/WorkoutHistory";
-import WorkoutDetail from "./pages/WorkoutDetail";
-import ExerciseDetail from "./pages/ExerciseDetail";
-import Home from "./pages/Home";
-import Register from "./pages/Register";
-import Login from "./pages/Login";
 import PublicRoute from "./components/layout/PublicRoute";
-import AIDiet from "./pages/AIDiet";
+import { PublicRouteSkeleton } from "./components/ui/PageSkeletons";
+
+const Home = lazy(() => import("./pages/Home"));
+const Login = lazy(() => import("./pages/Login"));
+const Register = lazy(() => import("./pages/Register"));
+const Dashboard = lazy(() => import("./pages/Dashboard"));
+const Workout = lazy(() => import("./pages/Workout"));
+const WorkoutHistory = lazy(() => import("./pages/WorkoutHistory"));
+const WorkoutDetail = lazy(() => import("./pages/WorkoutDetail"));
+const ExerciseDetail = lazy(() => import("./pages/ExerciseDetail"));
+const Diet = lazy(() => import("./pages/Diet"));
+const AITrainer = lazy(() => import("./pages/AITrainer"));
+const AIDiet = lazy(() => import("./pages/AIDiet"));
+
+function RootLayout() {
+  const { pathname } = useLocation();
+  const publicPage = ["/", "/login", "/register"].includes(pathname);
+  return (
+    <Suspense key={publicPage ? pathname : "protected"} fallback={<PublicRouteSkeleton />}>
+      <Outlet />
+    </Suspense>
+  );
+}
 
 const router = createBrowserRouter([
   {
     path: "/",
+    element: <RootLayout />,
     children: [
       {
         index: true,

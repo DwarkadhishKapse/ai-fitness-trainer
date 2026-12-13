@@ -1,5 +1,3 @@
-import React from "react";
-
 const WorkoutHistoryCard = ({ session }) => {
   const formattedDate = new Date(
     session.createdAt

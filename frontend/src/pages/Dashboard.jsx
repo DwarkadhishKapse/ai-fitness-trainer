@@ -1,10 +1,11 @@
-import React, { useEffect, useState } from "react";
+import { useEffect, useState } from "react";
 import { Dumbbell, Activity, Timer, Star } from "lucide-react";
 import api from "../services/api";
 import DashboardStatCard from "../components/dashboard/DashboardStatCard";
 import WeeklyProgressChart from "../components/dashboard/WeeklyProgressChart";
 import ExerciseDistributionChart from "../components/dashboard/ExerciseDistributionChart";
 import PersonalRecords from "../components/dashboard/PersonalRecords";
+import { DashboardSkeleton } from "../components/ui/PageSkeletons";
 
 const Dashboard = () => {
   const [stats, setStats] = useState({
@@ -26,17 +27,18 @@ const Dashboard = () => {
   const [error, setError] = useState("");
 
   useEffect(() => {
-    setLoading(true);
-
+    const controller = new AbortController();
+    const options = { signal: controller.signal };
     const fetchStats = async () => {
       try {
-        const response = await api.get("/dashboard/stats");
-        const sessionResponse = await api.get("/workout-sessions");
-        const weeklyResponse = await api.get("/dashboard/weekly-progress");
-        const distributionResponse = await api.get(
-          "/dashboard/exercise-distribution",
-        );
-        const recordsResponse = await api.get("/dashboard/personal-records");
+        const [response, sessionResponse, weeklyResponse, distributionResponse, recordsResponse] =
+          await Promise.all([
+            api.get("/dashboard/stats", options),
+            api.get("/workout-sessions", options),
+            api.get("/dashboard/weekly-progress", options),
+            api.get("/dashboard/exercise-distribution", options),
+            api.get("/dashboard/personal-records", options),
+          ]);
 
         setStats(response.data);
         setRecentSessions(sessionResponse.data.sessions.slice(0, 5));
@@ -44,18 +46,19 @@ const Dashboard = () => {
         setExerciseDistribution(distributionResponse.data);
         setPersonalRecords(recordsResponse.data);
       } catch (error) {
-        setError(
-          error.response?.data?.message || "Failed to fetch dashboard stats",
-        );
+        if (!controller.signal.aborted) {
+          setError(error.response?.data?.message || "Failed to fetch dashboard stats");
+        }
       } finally {
-        setLoading(false);
+        if (!controller.signal.aborted) setLoading(false);
       }
     };
     fetchStats();
+    return () => controller.abort();
   }, []);
 
   if (loading) {
-    return <p className="text-slate-400">Loading dashboard...</p>;
+    return <DashboardSkeleton />;
   }
 
   if (error) {

@@ -1,10 +1,9 @@
 import api from "../services/api";
-import { FcGoogle } from "react-icons/fc";
 import { Link, useNavigate } from "react-router-dom";
 import Button from "../components/ui/Button";
 import Input from "../components/ui/Input";
 import { useEffect, useState } from "react";
-import { useAuth } from "../context/AuthContext";
+import { useAuth } from "../context/useAuth";
 import { GoogleLogin } from "@react-oauth/google";
 
 const Login = () => {
@@ -16,15 +15,14 @@ const Login = () => {
     email: "",
     password: "",
   });
-  const [showSessionExpired, setShowSessionExpired] = useState(false);
+  const [showSessionExpired, setShowSessionExpired] = useState(
+    () => localStorage.getItem("sessionExpired") === "true",
+  );
   const [isLoading, setIsLoading] = useState(false);
-  const [error, setError] = useState(false);
+  const [error, setError] = useState("");
 
   useEffect(() => {
-    if (localStorage.getItem("sessionExpired")) {
-      setShowSessionExpired(true);
-      localStorage.removeItem("sessionExpired");
-    }
+    localStorage.removeItem("sessionExpired");
   }, []);
 
   const handleChange = (e) => {
@@ -144,7 +142,10 @@ const Login = () => {
           </Button>
 
           {error && (
-            <p className="rounded-lg border border-red-500/30 bg-red-500/10 px-4 py-3 text-sm text-red-200">
+            <p
+              role="alert"
+              className="rounded-lg border border-red-500/30 bg-red-500/10 px-4 py-3 text-sm text-red-200"
+            >
               {error}
             </p>
           )}

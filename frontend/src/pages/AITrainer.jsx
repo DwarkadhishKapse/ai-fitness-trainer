@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useRef } from "react";
+import { useState, useEffect, useRef } from "react";
 import api from "../services/api";
 import Webcam from "react-webcam";
 import { createPoseLandmarker } from "../utils/createPoseLandmarker";
@@ -16,6 +16,7 @@ import {
 } from "lucide-react";
 import { workouts } from "../data/workouts";
 import { useSearchParams } from "react-router-dom";
+import { Skeleton, SkeletonRegion } from "../components/ui/Skeleton";
 
 function findExerciseById(exerciseId) {
   for (const workout of workouts) {
@@ -35,8 +36,10 @@ const AITrainer = () => {
   const [searchParams] = useSearchParams();
   const selectedExerciseId = searchParams.get("workout");
   const [isCameraOn, setIsCameraOn] = useState(false);
+  const [cameraReady, setCameraReady] = useState(false);
+  const [cameraError, setCameraError] = useState("");
   const [poseLandmarker, setPoseLandmarker] = useState(null);
-  const [modelStatus, setModelStatus] = useState("Loading AI model...");
+  const [modelError, setModelError] = useState(false);
   const webcamRef = useRef(null);
   const animationFrameRef = useRef(null);
   const lastSpokenFeedbackRef = useRef("");
@@ -54,23 +57,26 @@ const AITrainer = () => {
 
   useEffect(() => {
     let isMounted = true;
+    let model;
 
     async function loadModel() {
       try {
-        const landMarker = await createPoseLandmarker();
+        model = await createPoseLandmarker();
         if (isMounted) {
-          setPoseLandmarker(landMarker);
-          setModelStatus("AI model ready");
+          setPoseLandmarker(model);
+        } else {
+          model.close();
         }
-      } catch (error) {
+      } catch {
         if (isMounted) {
-          setModelStatus("AI model failed to load");
+          setModelError(true);
         }
       }
     }
     loadModel();
     return () => {
       isMounted = false;
+      model?.close();
     };
   }, []);
 
@@ -138,8 +144,8 @@ const AITrainer = () => {
             analysis = analyzeSquat(landmarks, stageRef.current);
           }
 
-          if(selectedExerciseId === "standard-lunges"){
-            analysis = analyzeLunge(landmarks, stageRef.current)
+          if (selectedExerciseId === "standard-lunges") {
+            analysis = analyzeLunge(landmarks, stageRef.current);
           }
 
           if (selectedExerciseId === "forearm-plank") {
@@ -165,6 +171,7 @@ const AITrainer = () => {
             setFeedback(message);
           }
         } else {
+          isHoldingPlankRef.current = false;
           const message =
             "No pose detected. Step back and keep your body in frame.";
           setFeedback(message);
@@ -183,7 +190,7 @@ const AITrainer = () => {
   }, [isCameraOn, poseLandmarker, selectedExerciseId]);
 
   useEffect(() => {
-    if (!isCameraOn && selectedExerciseId !== "forearm-plank") {
+    if (!isCameraOn || selectedExerciseId !== "forearm-plank") {
       return;
     }
 
@@ -193,7 +200,10 @@ const AITrainer = () => {
       }
     }, 1000);
 
-    return () => clearInterval(timer);
+    return () => {
+      clearInterval(timer);
+      isHoldingPlankRef.current = false;
+    };
   }, [isCameraOn, selectedExerciseId]);
 
   useEffect(() => {
@@ -290,6 +300,11 @@ const AITrainer = () => {
                 ref={webcamRef}
                 audio={false}
                 mirrored
+                onUserMedia={() => setCameraReady(true)}
+                onUserMediaError={() => {
+                  setIsCameraOn(false);
+                  setCameraError("Could not access the camera. Check your browser permissions and try again.");
+                }}
                 className="h-full min-h-[460px] w-full object-cover"
                 videoConstraints={{
                   facingMode: "user",
@@ -336,6 +351,14 @@ const AITrainer = () => {
                   </div>
                 </div>
               </div>
+            )}
+            {isCameraOn && !cameraReady && (
+              <SkeletonRegion
+                label="Starting camera"
+                className="absolute inset-0 bg-slate-950"
+              >
+                <Skeleton className="min-h-[460px] w-full" />
+              </SkeletonRegion>
             )}
           </div>
         </div>
@@ -430,11 +453,26 @@ const AITrainer = () => {
           <button
             type="button"
             disabled={!poseLandmarker}
-            onClick={() => setIsCameraOn((prev) => !prev)}
+            onClick={() => {
+              setCameraReady(false);
+              setCameraError("");
+              setIsCameraOn((prev) => !prev);
+            }}
             className="mt-6 w-full rounded-lg bg-cyan-400 px-5 py-3 font-semibold text-slate-950 transition hover:bg-cyan-300 disabled:cursor-not-allowed disabled:opacity-60"
           >
             {isCameraOn ? "Stop Camera" : "Start Camera"}
           </button>
+          {!poseLandmarker && !modelError && (
+            <SkeletonRegion label="Loading AI model" className="mt-3">
+              <Skeleton className="h-4 w-36" />
+            </SkeletonRegion>
+          )}
+          {modelError && (
+            <p role="alert" className="mt-3 text-sm text-red-400">
+              Could not load the AI model. Reload the page to try again.
+            </p>
+          )}
+          {cameraError && <p role="alert" className="mt-3 text-sm text-red-400">{cameraError}</p>}
         </aside>
       </div>
     </section>

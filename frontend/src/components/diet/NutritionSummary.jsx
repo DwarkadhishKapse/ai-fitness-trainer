@@ -1,5 +1,3 @@
-import React from "react";
-
 const NutritionSummary = ({ meals }) => {
   const totalCalories = meals.reduce((sum, meal) => sum + meal.calories, 0);
 

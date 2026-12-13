@@ -1,4 +1,3 @@
-import React from "react";
 import { ArrowLeft, Bot } from "lucide-react";
 import { workouts } from "../data/workouts";
 import { Link, useParams } from "react-router-dom";

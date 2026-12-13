@@ -1,6 +1,7 @@
 import { useState, useEffect } from "react";
 import WorkoutHistoryCard from "../components/workout/WorkoutHistoryCard";
 import api from "../services/api";
+import { HistorySkeleton } from "../components/ui/PageSkeletons";
 
 const WorkoutHistory = () => {
   const [sessions, setSessions] = useState([]);
@@ -10,9 +11,6 @@ const WorkoutHistory = () => {
 
   useEffect(() => {
     const fetchSessions = async () => {
-      setLoading(true);
-      setError("");
-
       try {
         const response = await api.get("/workout-sessions");
         setSessions(response.data.sessions);
@@ -42,13 +40,7 @@ const WorkoutHistory = () => {
         );
 
   if (loading) {
-    return (
-      <div className="flex h-64 items-center justify-center">
-        <p className="text-lg text-slate-400">
-          Loading workout history...
-        </p>
-      </div>
-    );
+    return <HistorySkeleton />;
   }
 
   if (error) {

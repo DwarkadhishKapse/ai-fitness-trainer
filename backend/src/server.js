@@ -1,6 +1,6 @@
+import "dotenv/config";
 import express from "express";
 import cors from "cors";
-import dotenv from "dotenv";
 import connectDB from "./config/db.js";
 import dns from "dns";
 import authRoutes from "./routes/authRoutes.js";
@@ -11,8 +11,7 @@ import aiRoutes from "./routes/aiRoutes.js";
 
 dns.setServers(["1.1.1.1", "8.8.4.4"]);
 
-dotenv.config();
-connectDB();
+await connectDB();
 
 const app = express();
 

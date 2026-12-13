@@ -137,6 +137,7 @@ PORT=
 MONGO_URI=
 JWT_SECRET=
 GEMINI_API_KEY=
+GEMINI_MODEL=
 GOOGLE_CLIENT_ID=
 ```
 
@@ -146,6 +147,11 @@ GOOGLE_CLIENT_ID=
 VITE_API_URL=
 VITE_GOOGLE_CLIENT_ID=
 ```
+
+For local development, set `VITE_API_URL` to `http://localhost:5000/api`.
+On Vercel, use the Render service URL with `/api` appended.
+For Google sign-in, set both client ID variables to the same OAuth web client ID and authorize the frontend origins in Google Cloud.
+If `GEMINI_MODEL` is empty, the backend uses `gemini-3.5-flash-lite`.
 
 ---
 

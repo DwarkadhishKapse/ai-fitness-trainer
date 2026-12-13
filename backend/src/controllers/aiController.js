@@ -1,6 +1,23 @@
 import { ai } from "../config/gemini.js";
 import AIDietPlan from "../models/aiDietPlanModel.js";
 
+const nutrient = { type: "string" };
+const meal = { type: "array", items: { type: "string" } };
+const dietPlanSchema = {
+  type: "object",
+  properties: {
+    calories: nutrient,
+    protein: nutrient,
+    carbs: nutrient,
+    fat: nutrient,
+    breakfast: meal,
+    lunch: meal,
+    dinner: meal,
+    snacks: meal,
+  },
+  required: ["calories", "protein", "carbs", "fat", "breakfast", "lunch", "dinner", "snacks"],
+};
+
 export async function generateDietPlan(req, res) {
   try {
     const { age, weight, height, gender, goal } = req.body;
@@ -36,8 +53,12 @@ Rules:
 `;
 
     const response = await ai.models.generateContent({
-      model: "gemini-2.5-flash",
+      model: process.env.GEMINI_MODEL || "gemini-3.5-flash-lite",
       contents: prompt,
+      config: {
+        responseMimeType: "application/json",
+        responseJsonSchema: dietPlanSchema,
+      },
     });
 
     const recommendation = JSON.parse(response.text);

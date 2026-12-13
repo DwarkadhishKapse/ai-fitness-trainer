@@ -1,4 +1,3 @@
-import React from "react";
 import { Link } from "react-router-dom";
 import { Dumbbell } from "lucide-react";
 import { workouts } from "../data/workouts";

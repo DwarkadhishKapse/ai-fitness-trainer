@@ -3,31 +3,35 @@ import { useState, useEffect } from "react";
 import AddMealForm from "../components/diet/AddMealForm";
 import MealCard from "../components/diet/MealCard";
 import NutritionSummary from "../components/diet/NutritionSummary";
+import { DietSkeleton } from "../components/ui/PageSkeletons";
 
 const Diet = () => {
   const [meals, setMeals] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
 
-  const fetchMeals = async () => {
-    setLoading(true);
-    try {
-      const response = await api.get("/meals");
-
-      setMeals(response.data.meals);
-    } catch (error) {
-      setError(error.response?.data?.message || "Failed to fetch meals");
-    } finally {
-      setLoading(false);
-    }
-  };
+  const fetchMeals = (signal) =>
+    api.get("/meals", { signal }).then(
+      ({ data }) => {
+        setMeals(data.meals);
+        setError("");
+        setLoading(false);
+      },
+      (error) => {
+        if (signal?.aborted) return;
+        setError(error.response?.data?.message || "Failed to fetch meals");
+        setLoading(false);
+      },
+    );
 
   useEffect(() => {
-    fetchMeals();
+    const controller = new AbortController();
+    fetchMeals(controller.signal);
+    return () => controller.abort();
   }, []);
 
   if (loading) {
-    return <p className="text-slate-400">Loading meals...</p>;
+    return <DietSkeleton />;
   }
 
   if (error) {

@@ -10,7 +10,9 @@ const api = axios.create({
 // attach jwt token to every request
 api.interceptors.request.use(
   (config) => {
-    const token = localStorage.getItem("token");
+    const token = config.url?.startsWith("/auth/")
+      ? null
+      : localStorage.getItem("token");
 
     if (token) {
       config.headers.Authorization = `Bearer ${token}`;
@@ -24,8 +26,16 @@ api.interceptors.request.use(
 api.interceptors.response.use(
   (response) => response,
   (error) => {
-    if (error.response?.status === 401) {
+    const token = localStorage.getItem("token");
+    const authorization = error.config?.headers?.get("Authorization");
+
+    if (
+      error.response?.status === 401 &&
+      token &&
+      authorization === `Bearer ${token}`
+    ) {
       localStorage.removeItem("token");
+      localStorage.removeItem("user");
 
       localStorage.setItem("sessionExpired", "true");
       window.location.href = "/login";

@@ -1,5 +1,3 @@
-import React from "react";
-
 const variants = {
   primary: "bg-cyan-400 text-slate-950 hover:bg-cyan-300",
   outline:

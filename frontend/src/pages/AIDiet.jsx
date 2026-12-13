@@ -1,6 +1,7 @@
-import React, { useEffect, useState } from "react";
+import { useEffect, useState } from "react";
 import api from "../services/api";
 import AIDietSkeleton from "../components/ai/AIDietSkeleton";
+import { Skeleton, SkeletonRegion } from "../components/ui/Skeleton";
 
 const AIDiet = () => {
   const [formData, setFormData] = useState({
@@ -13,6 +14,9 @@ const AIDiet = () => {
   const [dietPlan, setDietPlan] = useState(null);
   const [loading, setLoading] = useState(false);
   const [dietPlans, setDietPlans] = useState([]);
+  const [historyLoading, setHistoryLoading] = useState(true);
+  const [historyError, setHistoryError] = useState("");
+  const [generationError, setGenerationError] = useState("");
   const [generatedAt, setGeneratedAt] = useState("");
   const [expandedPlan, setExpandedPlan] = useState(null);
 
@@ -26,12 +30,13 @@ const AIDiet = () => {
   const handleSubmit = async (e) => {
     e.preventDefault();
     setLoading(true);
+    setGenerationError("");
     setDietPlan(null);
     try {
       const response = await api.post("/ai/diet-plan", formData);
 
       setDietPlan(response.data);
-      fetchDietPlans();
+      await fetchDietPlans();
       setGeneratedAt(
         new Date().toLocaleString("en-IN", {
           day: "2-digit",
@@ -42,38 +47,45 @@ const AIDiet = () => {
         }),
       );
     } catch (error) {
-      alert(error.response?.data?.message || "Something went wrong.");
-      console.error(error);
+      setGenerationError(error.response?.data?.message || "Could not generate a diet plan.");
     } finally {
       setLoading(false);
     }
   };
 
-  const fetchDietPlans = async () => {
+  const fetchDietPlans = async (signal) => {
     try {
-      const response = await api.get("/ai/diet-plans");
+      const response = await api.get("/ai/diet-plans", { signal });
 
       setDietPlans(response.data);
-
-      if(response.data.length > 0){
-        setDietPlan(response.data[0])
-      }
+      setHistoryError("");
+      return response.data;
     } catch (error) {
-      console.error(error);
+      if (!signal?.aborted) {
+        setHistoryError(error.response?.data?.message || "Could not load previous diet plans.");
+      }
+    } finally {
+      if (!signal?.aborted) setHistoryLoading(false);
     }
   };
 
   useEffect(() => {
-    fetchDietPlans();
+    const controller = new AbortController();
+    fetchDietPlans(controller.signal).then((plans) => {
+      if (!controller.signal.aborted) setDietPlan(plans?.[0] ?? null);
+    });
+    return () => controller.abort();
   }, []);
 
   const handleDelete = async (planId) => {
     try {
       await api.delete(`/ai/diet-plans/${planId}`);
 
-      fetchDietPlans();
+      setDietPlans((plans) => plans.filter((plan) => plan._id !== planId));
+      setDietPlan((plan) => plan?._id === planId ? null : plan);
+      setHistoryError("");
     } catch (error) {
-      console.error(error);
+      setHistoryError(error.response?.data?.message || "Could not delete the diet plan.");
     }
   };
 
@@ -248,6 +260,7 @@ const AIDiet = () => {
 
           <button
             type="submit"
+            disabled={loading || historyLoading}
             className="
               w-full
               rounded-xl
@@ -259,6 +272,8 @@ const AIDiet = () => {
               hover:bg-cyan-400
               hover:shadow-lg
               hover:shadow-cyan-500/20
+              disabled:cursor-not-allowed
+              disabled:opacity-60
             "
           >
             {loading ? "Generating..." : "Generate AI Diet Plan"}
@@ -267,8 +282,9 @@ const AIDiet = () => {
       </div>
 
       {loading && <AIDietSkeleton />}
+      {generationError && <p role="alert" className="text-red-400">{generationError}</p>}
 
-      {dietPlan && (
+      {!loading && dietPlan && (
         <section className="space-y-6">
           <div>
             <p className="text-sm font-semibold uppercase tracking-wider text-cyan-400">
@@ -278,9 +294,13 @@ const AIDiet = () => {
             <h2 className="mt-1 text-3xl font-bold text-white">
               Personalized Nutrition Plan
             </h2>
-            <p className="mt-2 text-sm text-slate-400">
-              Generated on {generatedAt}
-            </p>
+            {(dietPlan.createdAt || generatedAt) && (
+              <p className="mt-2 text-sm text-slate-400">
+                Generated on {dietPlan.createdAt
+                  ? new Date(dietPlan.createdAt).toLocaleString("en-IN")
+                  : generatedAt}
+              </p>
+            )}
           </div>
 
           <div className="grid gap-4 md:grid-cols-4">
@@ -391,7 +411,13 @@ const AIDiet = () => {
         </div>
 
         <div className="space-y-4">
-          {dietPlans.length === 0 ? (
+          {historyError && <p role="alert" className="text-red-400">{historyError}</p>}
+          {historyLoading ? (
+            <SkeletonRegion label="Loading previous diet plans">
+              <Skeleton className="h-24 w-full" />
+              <Skeleton className="h-24 w-full" />
+            </SkeletonRegion>
+          ) : dietPlans.length === 0 && !historyError ? (
             <div className="rounded-2xl border border-slate-800 bg-slate-900/70 p-8 text-center">
               <h3 className="text-xl font-semibold text-white">
                 No Diet Plans Yet
